@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Min boligjagt</title>
+<meta name="claude:search" content="Samlet oversigt over lejeboliger fra flere boligsider, vurderet mod faste krav til pris, størrelse, udeareal og station. Man filtrerer, sorterer, gemmer favoritter og åbner annoncen hos kilden. Boligportal med kort i gitter under en tegnet husrække i gult og rødt.">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1210);--ink:light-dark(#2a1512,#f8ebe0);--dim:light-dark(#6d5650,#c4aba0);--sol:light-dark(#f6bd3b,#4a2c12);--tag:light-dark(#8e2a20,#d9614b);--felt:light-dark(#fff4d9,#2e1d18);--kant:light-dark(#e3d3c4,#4b342c);--ok:light-dark(#1d6b45,#7fd1a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pris{font-family:"Familjen Grotesk",system-ui,sans-serif;line-height:1.08;margin:0}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--sol);padding-top:clamp(24px,4vw,48px)}
+h1{font-size:clamp(32px,5vw,50px);max-width:19ch}
+header p{max-width:62ch;margin:14px 0 0}
+header svg{display:block;width:100%;height:clamp(90px,15vw,180px);margin-top:20px}
+form{background:var(--bg);border:1px solid var(--kant);border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:-26px;position:relative;box-shadow:0 10px 30px #2a151222}
+label{font-size:14px;font-weight:600;display:block}
+select,input[type=number]{width:100%;height:46px;margin-top:4px;border:1px solid var(--kant);border-radius:9px;background:var(--bg);color:var(--ink);font:16px Figtree,system-ui,sans-serif;padding:0 10px}
+button,.knap{min-height:44px;border-radius:9px;border:1px solid var(--kant);background:var(--bg);color:var(--ink);font:600 15px Figtree,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.faner{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 8px}
+.faner button[aria-pressed=true]{background:var(--tag);color:light-dark(#fff,#1d1210);border-color:var(--tag)}
+#info{color:var(--dim);margin:8px 0 18px;max-width:70ch}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+article{border:1px solid var(--kant);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.top{background:var(--felt);padding:16px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+.pris{font-size:28px;font-weight:700}.top small{font-size:14px;color:var(--dim);grid-column:1/-1}
+.gem{padding:0;width:44px;font-size:22px;line-height:1}.gem[aria-pressed=true]{color:var(--tag);border-color:var(--tag)}
+.krop{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+h3{font-size:20px}.krop p{margin:3px 0 0;color:var(--dim);font-size:15px}
+ul{list-style:none;margin:0;padding:0;font-size:15px}li{display:flex;gap:9px;padding:3px 0}
+li b{flex:none;width:1.2em;text-align:center}.y b{color:var(--ok)}.n{color:var(--tag)}.u{color:var(--dim)}
+.obs{background:var(--tag);color:light-dark(#fff,#1d1210);border-radius:7px;padding:5px 10px;font-size:14px;font-weight:600}
+.links{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+.links a,.steder a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+#mere{margin:22px auto;display:block}
+[hidden]{display:none!important}
+footer{background:var(--sol);margin-top:48px;padding-block:36px}footer h2{font-size:28px}footer p{max-width:68ch}
+.steder{display:flex;flex-wrap:wrap;gap:10px}
+</style></head><body>
+<header><div class="w"><h1 id="fund"></h1><p id="under"></p></div>
+<svg id="huse" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></header>
+<main class="w">
+<form id="filtre">
+<label>By<select id="f-by"><option value="">Alle i området</option></select></label>
+<label>Højst pr. måned (kr.)<input id="f-pris" type="number" inputmode="numeric" step="500" min="0"></label>
+<label>Mindst m²<input id="f-m2" type="number" inputmode="numeric" step="5" min="0"></label>
+<label>Mindst værelser<input id="f-rum" type="number" inputmode="numeric" min="1"></label>
+<label>Sortér<select id="f-sort"><option value="match">Bedste match</option><option value="pris">Laveste pris</option><option value="m2">Flest m²</option><option value="krm2">Laveste pris pr. m²</option></select></label>
+</form>
+<div class="faner" id="faner"></div><p id="info" role="status"></p>
+<div id="liste"></div><button id="mere" hidden>Vis flere</button>
+</main>
+<footer><div class="w"><h2>Tjek også de sider, der ikke er med</h2>
+<p>BoligPortal tillader ikke automatisk indsamling uden skriftlig aftale, så deres boliger skal du se hos dem selv. DBA og Findbolig er heller ikke læst ind.</p>
+<div class="steder"><a href="https://www.boligportal.dk/">BoligPortal</a><a href="https://www.findbolig.nu/">Findbolig</a><a href="https://www.dba.dk/">DBA</a></div>
+<p id="kilde"></p></div></footer>
+<script>{
+const D=/*DATA*/null,K=D.K,$=i=>document.getElementById(i),kr=n=>n.toLocaleString('da-DK')+' kr.',
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),
+hent=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch{return v}},gem=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+navn={lejebolig:'Lejebolig.dk',akutbolig:'Akutbolig.dk'},pris=b=>b.ialt||b.leje,B=D.boliger;
+let fav=hent('fav',[]),fane='mulig',max=24;
+const mulig=b=>!b.nej&&!b.laast,taet=b=>b.nej===1&&b.k.omr===1&&b.k.str===1&&!b.laast&&pris(b)<=K.maksIalt+3000;
+const FANER=[['mulig','Mulige',mulig],['taet','Tæt på',taet],['alle','Alle i området',b=>b.k.omr===1],['fav','Gemte',b=>fav.includes(b.id)]];
+const fuld=B.filter(b=>b.ja===5).length,kan=B.filter(mulig).length;
+$('fund').textContent=fuld?fuld+(fuld===1?' bolig opfylder':' boliger opfylder')+' alle dine krav':'Ingen bolig opfylder alle dine krav endnu';
+$('under').textContent=`${kan} ${kan===1?'bolig kan':'boliger kan'} stadig passe, men annoncen mangler svar på noget. Dine krav: ${K.omraade}, højst ${kr(K.maksIalt)} inkl. aconto, mindst ${K.minM2} m² og ${K.minRum} værelser, udeareal og højst ${String(K.maksKmStation).replace('.',',')} km til station.`;
+$('kilde').textContent='Data er hentet '+new Date(D.hentet).toLocaleDateString('da-DK',{day:'numeric',month:'long',year:'numeric'})+' fra Lejebolig.dk og Akutbolig.dk. Bekræft altid pris og vilkår hos udlejer.';
+const F={by:'',pris:'',m2:'',rum:'',sort:'match',...hent('filtre',{})};
+[...new Set(B.filter(b=>b.k.omr===1).map(b=>b.by))].sort((a,b)=>a.localeCompare(b,'da')).forEach(x=>$('f-by').add(new Option(x,x)));
+for(const i in F){$('f-'+i).value=F[i];$('f-'+i).addEventListener('input',e=>{F[i]=e.target.value;gem('filtre',F);max=24;vis()})}
+$('filtre').addEventListener('submit',e=>e.preventDefault());
+const linje=(v,j,n,u)=>v===1?`<li class="y"><b>✓</b>${j}</li>`:v===0?`<li class="n"><b>✕</b>${n}</li>`:`<li class="u"><b>?</b>${u}</li>`;
+const kort=b=>{const over=pris(b)-K.maksIalt,g=fav.includes(b.id);return `<article><div class="top"><div class="pris">${pris(b)?kr(pris(b)):'Pris ikke oplyst'}</div><button class="gem" data-id="${esc(b.id)}" aria-pressed="${g}" aria-label="Gem bolig">${g?'♥':'♡'}</button><small>${b.ialt?`${kr(b.leje)} i leje og ${kr(b.aconto)} i aconto`:b.leje?'Kun leje. Aconto er ikke oplyst':b.laast?'Kræver gratis bruger hos Akutbolig':'Spørg udlejer om prisen'}</small></div>
+<div class="krop"><div><h3>${esc(b.vej||b.by)}</h3><p>${esc(b.type)} i ${esc(b.by)}, ${b.m2} m², ${b.rum} værelser${b.antal>1?`. ${b.antal} ens annoncer`:''}</p></div>
+${b.senior?'<div><span class="obs">Senior- eller ældrebolig: tjek alderskrav</span></div>':''}
+<ul>${linje(b.k.pris,'Inden for budget med aconto',over>0?kr(over)+' over budget'+(b.ialt?'':' før aconto'):'Over budget',b.leje?'Lejen passer, aconto mangler':'Prisen mangler')}
+${linje(b.k.str,'Stor nok',b.m2<K.minM2?`${K.minM2-b.m2} m² for lille`:'For få værelser','')}
+${linje(b.k.ude,`Har ${esc(b.ude)}`,'Intet udeareal','Udeareal ikke nævnt')}
+${linje(b.k.sta,b.km?`Ca. ${String(b.km).replace('.',',')} km til station`:'Tæt på station',b.km?`${String(b.km).replace('.',',')} km til station`:'','Afstand til station ikke oplyst')}</ul>
+<p>${b.ledig?'Ledig '+esc(b.ledig):'Indflytning ikke oplyst'}${b.periode?', lejeperiode '+esc(b.periode):''}${b.dep?'. Depositum '+kr(b.dep):''}</p>
+<div class="links">${b.links.map(([s,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">Se på ${navn[s]}</a>`).join('')}</div></div></article>`};
+const S={match:(a,b)=>a.nej-b.nej||b.ja-a.ja||(pris(a)||1e6)-(pris(b)||1e6),pris:(a,b)=>(pris(a)||1e6)-(pris(b)||1e6),m2:(a,b)=>b.m2-a.m2,krm2:(a,b)=>(pris(a)||1e6)/a.m2-(pris(b)||1e6)/b.m2};
+function vis(){
+ const pas=b=>(!F.by||b.by===F.by)&&(!F.pris||!pris(b)||pris(b)<=+F.pris)&&(!F.m2||b.m2>=+F.m2)&&(!F.rum||b.rum>=+F.rum),sat=B.filter(pas);
+ $('faner').innerHTML=FANER.map(([i,n,f])=>`<button data-f="${i}" aria-pressed="${i===fane}">${n} (${sat.filter(f).length})</button>`).join('');
+ const r=sat.filter(FANER.find(f=>f[0]===fane)[2]).sort(S[F.sort]||S.match);
+ $('info').textContent=r.length?{mulig:'Intet i annoncerne strider mod kravene, men punkter med ? skal afklares med udlejer.',taet:'Præcis ét krav glipper, og prisen er højst 3.000 kr. over budget.',alle:'Alle indlæste boliger i området, uanset pris og størrelse.',fav:'Gemt i denne browser.'}[fane]:fane==='fav'?'Tryk på hjertet på en bolig for at gemme den her.':'Ingen boliger her med de valgte filtre. Prøv at løsne dem.';
+ $('liste').innerHTML=r.slice(0,max).map(kort).join('');$('mere').hidden=r.length<=max;
+}
+$('faner').addEventListener('click',e=>{const f=e.target.dataset.f;if(f){fane=f;max=24;vis();document.querySelector(`[data-f=${f}]`).focus()}});
+$('liste').addEventListener('click',e=>{const i=e.target.dataset.id;if(!i)return;fav=fav.includes(i)?fav.filter(x=>x!==i):[...fav,i];gem('fav',fav);vis();document.querySelector(`[data-id="${i}"]`)?.focus()});
+$('mere').addEventListener('click',()=>{max+=24;vis()});
+const far=['#fff4d9','#8e2a20','#e9dcc8','#b5402f','#fff4d9','#d98b2b'],br=[150,110,170,125,160,120];let x=-20,h='';
+for(let i=0;i<10;i++){const w=br[i%6],t=62+(i*37%22),m=far[i%6],lys=i%2===0,s=lys?'#5a1f18':'#f8e6cf';
+ h+=`<path d="M${x-6} ${t}L${x+w/2} ${t-48}L${x+w+6} ${t}Z" fill="${i%3?'#7a2419':'#a63a28'}"/><rect x="${x}" y="${t}" width="${w}" height="100" fill="${m}"/><path d="M${x+w-14} ${t}h14v100h-14z" fill="#2a1512" opacity=".14"/>`;
+ for(let j=0;j<=3;j++)h+=`<path d="M${x+j*w/3} ${t}V150" stroke="${s}" stroke-width="4"/>`;
+ h+=`<path d="M${x} ${t+3}H${x+w}M${x} ${t+44}H${x+w}M${x} ${t+44}l${w/3} -40M${x+w} ${t+44}l${-w/3} -40" stroke="${s}" stroke-width="4"/><rect x="${x+w/2-11}" y="${t+12}" width="22" height="24" fill="#ffd56b" stroke="${s}" stroke-width="3"/><rect x="${x+w/2-12}" y="${t+54}" width="24" height="60" fill="#3b4d46"/>`;x+=w-1}
+$('huse').innerHTML=h;vis();
+}</script></body></html>
